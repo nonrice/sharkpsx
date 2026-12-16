@@ -40,24 +40,14 @@ private:
 
     std::array<Channel, 7> m_channels{};
 
+    bool channel_ready(usize id);
+
     union Ctl {
         u32 val;
-
-        bf32<0, 2> prior0;
-        b32<3> men0;
-        bf32<4, 6> prior1;
-        b32<5> men1;
-        bf32<6, 8> prior2;
-        b32<7> men2;
-        bf32<8, 10> prior3;
-        b32<9> men3;
-        bf32<10, 12> prior4;
-        b32<11> men4;
-        bf32<12, 14> prior5;
-        b32<13> men5;
-        bf32<14, 16> prior6;
-        b32<15> men6;
     };
+
+    u32 ctl_get_prior(u32 id);
+    bool ctl_get_en(u32 id);
 
     Ctl m_ctl{0x07654321};
 

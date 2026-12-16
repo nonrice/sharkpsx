@@ -40,4 +40,36 @@ void DMAC::write(u32 offset, u32 val) {
     offset_to_channel(offset) = val;
 }
 
+u32 DMAC::ctl_get_prior(u32 id) {
+    return (m_ctl.val >> (4 * id)) & 0b111;
+}
+
+bool DMAC::ctl_get_en(u32 id) {
+    return (m_ctl.val >> (4 * id)) & 0b1000;
+}
+
+bool DMAC::channel_ready(usize id) {
+    assert(0 <= id && id <= 6);
+
+    if (!ctl_get_en(id)) {
+        return false;
+    }
+
+    if (!m_channels[id].ctl.start) {
+        return false;
+    }
+
+    const u32 sync_mode = m_channels[id].ctl.sync_mode;
+
+    if (sync_mode == 0){
+        return m_channels[id].ctl.force_start;
+    } else if (sync_mode == 1) {
+        return m_channels[id].block.hi != 0 && true; // Check DREQ here
+    } else if (sync_mode == 2) {
+        return true; // need to read memory to check if it is end marker
+    } else {
+        throw Panic("Illegal sync mode");
+    }
+}
+
 } // pse

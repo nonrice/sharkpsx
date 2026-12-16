@@ -9,24 +9,21 @@
 
 namespace pse {
 
-GPU::GPU(Renderer& r, IntCtl* intc) :
+GPU::GPU(Renderer& r, EventSched* sched, IntCtl* intc) :
     m_renderer(r),
+    m_sched(sched),
     m_intc(intc)
 {
+    m_sched->add([this](){ setup_vblank(); }, 564480);
     m_cmd.state = CmdParse::START;
     m_gpuread_res = 0xFFFFFFFF;
 }
 
-void GPU::tick(){
-    m_clk += 1;
-    if (m_clk % 883000 == 0){ //roughly 1/60s of gpu clock time
-        m_renderer.vblank();
-        m_intc->set_interrupt(IntCtl::VBLANK);
-    }
+void GPU::setup_vblank() {
+    m_renderer.vblank();
+    m_intc->set_interrupt(IntCtl::VBLANK);
 
-    if (!m_cmdbuf.empty()){
-        process_cmd();
-    }
+    m_sched->add([this](){ setup_vblank(); }, 564480);
 }
 
 u32 GPU::read(u32 offset){
@@ -59,7 +56,7 @@ u32 GPU::rd_gpustat(){
 
 u32 GPU::rd_gpuread(){
     if (m_cmd.state == CmdParse::VCBLIT_INPROGRESS){
-        if (!m_renderer.blit_cv(&m_cmd.cvblit, 1, &m_gpuread_res)){
+        if (!m_renderer.blit_vc(&m_cmd.cvblit, 1, &m_gpuread_res)){
             m_cmd.state = CmdParse::START;
             m_stat.rdy_vram = false;
         }
@@ -74,17 +71,10 @@ void GPU::wr_gp0(u32 val){
         return;
     }
 
-    if (m_cmdbuf.full()){
-        throw Panic("I am full");
-    } else {
-        m_cmdbuf.push(val);
-    }
+    process_cmd(val);
 }
 
-void GPU::process_cmd(){
-    assert(!m_cmdbuf.empty());
-    u32 val = m_cmdbuf.pop();
-
+void GPU::process_cmd(u32 val){
     if (m_cmd.state == CmdParse::START){
         u8 opcode = val >> 24;
         switch ((opcode >> 5) & 0x7) {
@@ -391,14 +381,12 @@ void GPU::gp1_00(u32 val){
 }
 
 void GPU::gp1_01(u32 val){
-    while (!m_cmdbuf.empty()){
-        m_cmdbuf.pop();
-    }
 }
 
 void GPU::gp1_02(u32 val){
     m_stat.irq1 = 0;
 }
+
 void GPU::gp1_03(u32 val){
     m_stat.disp = val & 1;
 

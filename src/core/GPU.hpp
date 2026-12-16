@@ -2,6 +2,7 @@
 
 #include "MMIODevice.hpp"
 #include "BitField.hpp"
+#include "EventScheduler.hpp"
 #include "Fifo.hpp"
 #include "Renderer.hpp"
 #include "IntCtl.hpp"
@@ -10,22 +11,22 @@ namespace pse {
 
 class GPU : public MMIODevice {
 public:
-    GPU(Renderer& r, IntCtl* intc);
+    GPU(Renderer& r, EventSched* sched, IntCtl* intc);
 
     virtual u32 read(u32 offset) override;
     virtual void write(u32 offset, u32 val) override;
 
-    void tick();
 private:
     Renderer& m_renderer;
     IntCtl* m_intc;
+    EventSched* m_sched;
 
-    Fifo<u32, 16> m_cmdbuf;
+    //Fifo<u32, 16> m_cmdbuf;
 
     u32 rd_gpustat();
     u32 rd_gpuread();
     void wr_gp0(u32 val);
-    void process_cmd();
+    void process_cmd(u32 val);
     void wr_gp1(u32 val);
 
     u32 m_clk;
@@ -51,7 +52,7 @@ private:
         b32<22> vinterlace;
         b32<23> disp;
         b32<24> irq1;
-        b32<25> dma_req;
+        b32<25> dreq;
         b32<26> rdy_cmd;
         b32<27> rdy_vram;
         b32<28> rdy_dma;
@@ -89,6 +90,8 @@ private:
     bool m_texrect_xflip, m_texrect_yflip;
 
     u32 m_gpuread_res;
+
+    void setup_vblank();
 
     void gp0_e1(u32 val);
     void gp0_e2(u32 val);

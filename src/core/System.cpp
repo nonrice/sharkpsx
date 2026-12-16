@@ -3,7 +3,7 @@
 namespace pse {
 
 System::System(Renderer& r) :
-    m_gpu(r, &m_intc),
+    m_gpu(r, &m_sched, &m_intc),
     m_bus(
         &m_cpu,
         &m_ram,
@@ -30,7 +30,6 @@ void System::flush_tty(){
 
 void System::tick() {
     m_cpu.tick();
-    m_gpu.tick();
     m_sched.tick();
 }
 

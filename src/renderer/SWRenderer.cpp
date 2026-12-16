@@ -72,7 +72,7 @@ bool SWRenderer::blit_cv(Blit* a, usize sz, const u32* d){
 
 bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
     for (usize i=0; i<sz; i++){
-        for (u8 s=16; s>=0; s-=16){
+        for (s8 s=16; s>=0; s-=16){
             LOG_DBG("blitvc {} {}", a->cur.x, a->cur.y);
             d[i] |= m_vram[to_flat(a->cur.x, a->cur.y)] << s;
             blit_incr(a);
