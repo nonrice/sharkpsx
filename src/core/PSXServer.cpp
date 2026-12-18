@@ -92,7 +92,7 @@ void PSXServer::handle_rsp(RSPHandler& h){
             }
             case 'z': {
                 char type = sv[1];
-                sv = sv.substr(2);
+                sv = sv.substr(3);
                 u32 addr = s2i(next_tok(sv, ','));
                 if (type == '0'){
                     m_dbg.remove_breakpoint(addr);
