@@ -7,6 +7,7 @@
 #include "GPU.hpp"
 #include "SIO.hpp"
 #include "BIOSROM.hpp"
+#include "DMAC.hpp"
 #include "ReduxDevice.hpp"
 #include "Renderer.hpp"
 #include "EventScheduler.hpp"
@@ -29,6 +30,7 @@ private:
     GPU m_gpu;
     Bus m_bus;
     RAM m_ram;
+    DMAC m_dmac;
     Scratch m_scratch;
     BIOSROM m_bios_rom;
     SIO m_sio0{&m_sched, &m_intc};

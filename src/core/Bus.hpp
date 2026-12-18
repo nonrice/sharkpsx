@@ -22,7 +22,8 @@ public:
             Device* redux,
             Device* gpu,
             Device* sio0,
-            Device* intc 
+            Device* intc,
+            Device* dmac
         );
 
     u8 read8(u32 addr) override;
@@ -56,6 +57,7 @@ private:
     Device* m_gpu;
     Device* m_sio0;
     Device* m_intc;
+    Device* m_dmac;
     std::ostream* m_tty;
 
     bool m_buserr;

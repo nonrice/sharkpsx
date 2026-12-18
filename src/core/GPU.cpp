@@ -393,7 +393,11 @@ void GPU::gp1_03(u32 val){
 }
 void GPU::gp1_04(u32 val){
     m_stat.dma_dir = val & 0x3;
-
+    if (m_stat.dma_dir != 0) {
+        m_stat.dreq = 1;
+    } else {
+        m_stat.dreq = 0;
+    }
 }
 void GPU::gp1_05(u32 val){
     m_disp_startx = get_bf32<0, 9>(val);
@@ -442,6 +446,23 @@ void GPU::gp1_10(u32 val){
             m_gpuread_res = m_gp1e5_val;
             break;
     }
+}
+
+bool GPU::dma_read_rdy() const {
+    return m_stat.dreq;
+}
+
+bool GPU::dma_write_rdy() const {
+    return m_stat.dreq;
+}
+
+void GPU::dma_write(u32 val) {
+    LOG_DBG("GPU recieved DMA " HEX32, val);
+    wr_gp0(val);
+}
+
+u32 GPU::dma_read() {
+    return rd_gpuread();
 }
 
 }

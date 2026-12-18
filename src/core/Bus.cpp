@@ -12,7 +12,8 @@ Bus::Bus(
         Device* redux,
         Device* gpu,
         Device* sio0,
-        Device* intc 
+        Device* intc,
+        Device* dmac
         ) :
     m_cpu(cpu),
     m_ram(ram),
@@ -23,6 +24,7 @@ Bus::Bus(
     m_sio0(sio0),
     m_intc(intc),
     m_tty(nullptr),
+    m_dmac(dmac),
     m_buserr(false) {
 }
 
@@ -126,6 +128,11 @@ Bus::MemAccess Bus::map_addr(u32 addr){
         return MemAccess {
             .dev = m_intc,
             .addr = addr - 0x1f801070
+        };
+    } else if (addr >= 0x1f801080 && addr <= 0x1f8010FC) {
+        return MemAccess {
+            .dev = m_dmac,
+            .addr = addr - 0x1f801080
         };
     }
 

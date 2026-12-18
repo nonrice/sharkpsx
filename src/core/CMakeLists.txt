@@ -12,8 +12,7 @@ add_library(core
     IntCtl.cpp
     Controller.cpp
     EventScheduler.cpp
-        DMAC.cpp
-        DMAC.hpp
+    DMAC.cpp
 )
 
 target_compile_options(core PRIVATE

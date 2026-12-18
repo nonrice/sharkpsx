@@ -12,8 +12,10 @@ System::System(Renderer& r) :
         &m_redux,
         &m_gpu,
         &m_sio0,
-        &m_intc
-    )
+        &m_intc,
+        &m_dmac
+    ),
+    m_dmac(&m_bus, &m_gpu)
 {}
 
 void System::set_tty(std::ostream* tty){
@@ -31,6 +33,7 @@ void System::flush_tty(){
 void System::tick() {
     m_cpu.tick();
     m_sched.tick();
+    m_dmac.tick();
 }
 
 }

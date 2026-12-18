@@ -3,9 +3,17 @@
 //
 
 #include "DMAC.hpp"
+
+#include "Bus.hpp"
+#include "logging.hpp"
 #include "Panic.hpp"
 
+
 namespace pse {
+
+DMAC::DMAC(Bus* bus, DMADevice* gpu) : m_bus(bus) {
+    m_devs[2] = gpu;
+}
 
 u32& DMAC::offset_to_channel(u32 offset) {
     if (offset <= 0x6C) {
@@ -38,6 +46,7 @@ u32 DMAC::read(u32 offset) {
 
 void DMAC::write(u32 offset, u32 val) {
     offset_to_channel(offset) = val;
+    LOG_DBG("Write to DMAC at " HEX32 " " HEX32, offset, val);
 }
 
 u32 DMAC::ctl_get_prior(u32 id) {
@@ -64,12 +73,73 @@ bool DMAC::channel_ready(usize id) {
     if (sync_mode == 0){
         return m_channels[id].ctl.force_start;
     } else if (sync_mode == 1) {
-        return m_channels[id].block.hi != 0 && true; // Check DREQ here
+        // Currently dreq check for 1, 2 is technically wrong
+        return m_channels[id].block.hi != 0 && m_devs[id]->dma_write_rdy(); // Check DREQ here
     } else if (sync_mode == 2) {
-        return true; // need to read memory to check if it is end marker
+        return m_devs[id]->dma_read_rdy();
     } else {
         throw Panic("Illegal sync mode");
     }
+}
+
+s32 DMAC::first_channel() {
+    s32 sel{-1};
+    for (s32 i=0; i<6; i++) {
+        if (!channel_ready(i)) {
+            continue;
+        }
+        LOG_DBG("Channel {} ready", i);
+        LOG_DBG(HEX32, m_channels[i].ctl.val);
+
+        if (sel == -1 || ctl_get_prior(i) <= ctl_get_prior(sel)) {
+            sel = i;
+        }
+    }
+
+    return sel;
+}
+
+void DMAC::tick() {
+    s32 ch{ first_channel() };
+
+    if (ch == -1) {
+        return;
+    }
+
+    LOG_DBG("Starting transfer for channel {}", ch);
+    transf_unit(ch);
+}
+
+void DMAC::transf_unit(s32 ch) {
+    if (m_channels[ch].ctl.sync_mode == 2) {
+        while (transf_list_node(ch)){}
+        m_channels[ch].ctl.start = false;
+    } else {
+        throw Panic("unsupported transfer mode");
+    }
+}
+
+bool DMAC::transf_list_node(s32 ch) {
+    u32 header = m_bus->read32(m_channels[ch].addr);
+
+    u32 nxt = get_bf32<0, 23>(header);
+    u32 cnt = get_bf32<24, 31>(header);
+
+    if (nxt == 0x00FFFFFF) {
+        LOG_DBG("stopepd transfer");
+        return false;
+    }
+
+    u32 cur = m_channels[ch].addr + 4;
+    for (s32 i=0; i<cnt; i++) {
+        m_devs[ch]->dma_write(m_bus->read32(cur));
+        cur += 4;
+    }
+
+    m_channels[ch].addr = nxt;
+
+    LOG_DBG("Transferred block");
+    return true;
 }
 
 } // pse

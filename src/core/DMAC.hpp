@@ -7,16 +7,24 @@
 
 #include "types.hpp"
 #include "BitField.hpp"
+#include "DMADevice.hpp"
 #include "MMIODevice.hpp"
 
 namespace pse {
+class Bus;
+
+
 class DMAC : public MMIODevice {
 public:
-    DMAC();
+    DMAC(Bus* m_bus, DMADevice* gpu);
     u32 read(u32 offset) override;
     void write(u32 offset, u32 val) override;
 
+    void tick();
+
 private:
+    Bus* m_bus;
+
     union ChannelCtl {
         u32 val;
 
@@ -39,8 +47,15 @@ private:
     };
 
     std::array<Channel, 7> m_channels{};
+    std::array<DMADevice*, 7> m_devs{};
 
     bool channel_ready(usize id);
+
+    s32 first_channel();
+
+    void transf_unit(s32 ch);
+
+    bool transf_list_node(s32 ch);
 
     union Ctl {
         u32 val;
