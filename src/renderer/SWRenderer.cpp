@@ -42,6 +42,14 @@ void SWRenderer::draw_rect(DrawState s, Rect a){
             m_vram[to_flat(a.src.x, a.src.y)] =
                 color16_from_24(a.col).val;
             break;
+        case Rect::VAR:
+            // ignoring texturing for now...
+            for (s32 x=a.src.x; x<a.src.x+a.dims.x; x++) {
+                for (s32 y=a.src.y; y<a.src.y+a.dims.y; y++) {
+                    m_vram[to_flat(x, y)] = color16_from_24(a.col).val;
+                }
+            }
+            break;
         default:
             LOG_DBG("Unsupported rect");
     }
