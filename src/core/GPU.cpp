@@ -4,8 +4,6 @@
 #include "Panic.hpp"
 #include "logging.hpp"
 
-// turn off gpu log
-#define LOG_DBG(...)
 
 namespace pse {
 
@@ -14,9 +12,9 @@ GPU::GPU(Renderer& r, EventSched* sched, IntCtl* intc) :
     m_sched(sched),
     m_intc(intc)
 {
-    m_sched->add([this](){ setup_vblank(); }, 564480);
     m_cmd.state = CmdParse::START;
     m_gpuread_res = 0xFFFFFFFF;
+    m_sched->add([this](){ setup_vblank(); }, 564480);
 }
 
 void GPU::setup_vblank() {
@@ -65,41 +63,24 @@ u32 GPU::rd_gpuread(){
 }
 
 void GPU::wr_gp0(u32 val){
-    LOG_DBG("wr gp0:" HEX32, val);
-
     if (m_cmd.state == CmdParse::START && (val >> 24) == 0){
         return;
     }
+    LOG_DBG("wr gp0:" HEX32, val);
 
     process_cmd(val);
 }
 
 void GPU::process_cmd(u32 val){
+    LOG_DBG("Processing " HEX32, val);
     if (m_cmd.state == CmdParse::START){
+        LOG_DBG("Is start...");
         u8 opcode = val >> 24;
         switch ((opcode >> 5) & 0x7) {
             case 0:
                 switch (opcode){
                     case 0x02:
                         m_cmd.state = CmdParse::QUICKRECT_COLOR;
-                        break;
-                    case 0xe1:
-                        gp0_e1(val);
-                        break;
-                    case 0xe2:
-                        gp0_e2(val);
-                        break;
-                    case 0xe3:
-                        gp0_e3(val);
-                        break;
-                    case 0xe4:
-                        gp0_e4(val);
-                        break;
-                    case 0xe5:
-                        gp0_e5(val);
-                        break;
-                    case 0xe6:
-                        gp0_e6(val);
                         break;
                     default:
                         LOG_DBG("unspported gpu mmio (gp0)");
@@ -132,6 +113,30 @@ void GPU::process_cmd(u32 val){
             case 6:
                 m_cmd.state = CmdParse::VCBLIT_START;
                 break;
+            case 7:
+                switch (opcode) {
+                    case 0xe1:
+                        LOG_DBG("PARSED E1");
+                        gp0_e1(val);
+                        break;
+                    case 0xe2:
+                        gp0_e2(val);
+                        break;
+                    case 0xe3:
+                        LOG_DBG("PARSED E3");
+                        gp0_e3(val);
+                        break;
+                    case 0xe4:
+                        gp0_e4(val);
+                        break;
+                    case 0xe5:
+                        gp0_e5(val);
+                        break;
+                    case 0xe6:
+                        gp0_e6(val);
+                        break;
+                }
+                break;
         }
     }
 
@@ -149,7 +154,8 @@ void GPU::process_cmd(u32 val){
             case CmdParse::QUICKRECT_DIMS:
                 m_cmd.quickrect.dims.val = val;
                 m_cmd.state = CmdParse::START;
-                m_renderer.draw_quickrect({}, m_cmd.quickrect);
+                m_renderer.draw_quickrect(m_cmd.quickrect);
+                LOG_DBG("Quickrect done");
                 break;
 
             // polygon
@@ -257,11 +263,12 @@ void GPU::process_cmd(u32 val){
     switch (m_cmd.state){
         case CmdParse::POLYGON_DONE:
             m_cmd.state = CmdParse::START;
-            m_renderer.draw_polygon({}, m_cmd.polygon);
+            m_renderer.draw_polygon(m_draw_state, m_cmd.polygon);
             break;
         case CmdParse::RECT_DONE:
+            LOG_DBG("Rect done");
             m_cmd.state = CmdParse::START;
-            m_renderer.draw_rect({}, m_cmd.rect);
+            m_renderer.draw_rect(m_draw_state, m_cmd.rect);
             break;
         default:
             break;
@@ -316,6 +323,7 @@ void GPU::gp0_e1(u32 val){
     m_stat.texpg_y = get_b32<4>(val);
     m_stat.sem_trans = get_bf32<5, 6>(val);
     m_stat.texpg_co = get_bf32<7, 8>(val);
+    m_stat.dither = get_b32<9>(val);
     m_stat.draw_disp = get_b32<10>(val);
     m_stat.texpg_y2 = get_b32<11>(val);
     m_texrect_xflip = get_b32<12>(val);
@@ -331,22 +339,24 @@ void GPU::gp0_e2(u32 val){
 
 }
 void GPU::gp0_e3(u32 val){
-    m_draw_x1 = get_bf32<0, 9>(val);
-    m_draw_y1 = get_bf32<10, 18>(val);
+    m_draw_state.x1 = get_bf32<0, 9>(val);
+    LOG_DBG("HELLOOOOO GP0E3 CLLAED");
+    LOG_DBG("Offset is " HEX32, m_draw_state.x1);
+    m_draw_state.y1 = get_bf32<10, 18>(val);
     m_gp1e3_val = val & ((1 << 18) - 1);
 
 }
 void GPU::gp0_e4(u32 val){
-    m_draw_x2 = get_bf32<0, 9>(val);
-    m_draw_y2 = get_bf32<10, 18>(val);
+    m_draw_state.x2 = get_bf32<0, 9>(val);
+    m_draw_state.y2 = get_bf32<10, 18>(val);
     m_gp1e4_val = val & ((1 << 18) - 1);
 
 }
 void GPU::gp0_e5(u32 val){
-    m_draw_xo =
+    m_draw_state.ox =
         static_cast<s32>(get_bf32<0, 10>(val)) << 22 >> 22;
     // basically, sign extend the 10th bit
-    m_draw_yo =
+    m_draw_state.oy =
         static_cast<s32>(get_bf32<11, 21>(val)) << 22 >> 22;
 
     m_gp1e5_val = val & ((1 << 21) - 1);
@@ -376,6 +386,8 @@ void GPU::gp1_00(u32 val){
     m_stat.rdy_cmd = true;
     m_stat.rdy_vram = false;
     m_stat.rdy_dma = true;
+
+    LOG_DBG("gpustat is " HEX32, m_stat.val);
 
     assert(m_stat.val == 0x14802000);
 }
@@ -457,7 +469,6 @@ bool GPU::dma_write_rdy() const {
 }
 
 void GPU::dma_write(u32 val) {
-    LOG_DBG("GPU recieved DMA " HEX32, val);
     wr_gp0(val);
 }
 

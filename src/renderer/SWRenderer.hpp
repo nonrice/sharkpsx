@@ -13,14 +13,16 @@ public:
     SWRenderer(OnVBlankType f);
 
     virtual void vblank() override;
-    virtual void draw_quickrect(DrawState s, QuickRect a) override;
-    virtual void draw_polygon(DrawState s, Polygon a) override;
+    virtual void draw_quickrect(QuickRect a) override;
+    virtual void draw_polygon(const DrawState& s, Polygon a) override;
     virtual bool blit_cv(Blit* a, usize sz, const u32* d) override;
     virtual bool blit_vc(Blit* a, usize sz, u32* d) override;
-    virtual void draw_rect(DrawState s, Rect a) override;
+    virtual void draw_rect(const DrawState& s, Rect a) override;
 private:
     OnVBlankType m_on_vblank;
     std::unique_ptr<u16[]> m_vram;
+
+    void pixel(const DrawState& s, u16 x, u16 y, u16 c);
 
     bool m_dirty{ false };
 };

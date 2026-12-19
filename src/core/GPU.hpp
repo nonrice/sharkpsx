@@ -65,6 +65,8 @@ private:
         b32<31> interlace_odd;
     };
 
+    Renderer::DrawState m_draw_state;
+
     Stat m_stat;
     u32 m_disp_startx;
     u32 m_disp_starty;
@@ -74,16 +76,16 @@ private:
     u32 m_disp_y1;
     u32 m_disp_y2;
 
-    u32 m_draw_x1;
-    u32 m_draw_y1;
+    // u32 m_draw_x1;
+    // u32 m_draw_y1;
     u32 m_gp1e3_val;
 
-    u32 m_draw_x2;
-    u32 m_draw_y2;
+    // u32 m_draw_x2;
+    //.u32 m_draw_y2;
     u32 m_gp1e4_val;
 
-    u32 m_draw_xo;
-    u32 m_draw_yo;
+    // u32 m_draw_xo;
+    // u32 m_draw_yo;
     u32 m_gp1e5_val;
 
     u32 m_texwin_xm;

@@ -125,10 +125,6 @@ bool DMAC::transf_list_node(s32 ch) {
     u32 nxt = get_bf32<0, 23>(header);
     u32 cnt = get_bf32<24, 31>(header);
 
-    if (nxt == 0x00FFFFFF) {
-        LOG_DBG("stopepd transfer");
-        return false;
-    }
 
     u32 cur = m_channels[ch].addr + 4;
     for (s32 i=0; i<cnt; i++) {
@@ -137,8 +133,10 @@ bool DMAC::transf_list_node(s32 ch) {
     }
 
     m_channels[ch].addr = nxt;
+    if (nxt == 0x00FFFFFF) {
+        return false;
+    }
 
-    LOG_DBG("Transferred block");
     return true;
 }
 

@@ -17,8 +17,12 @@ public:
     void write_vram(u16 x, u16 y);
 
     struct DrawState {
-
-
+        s32 ox;
+        s32 oy;
+        u32 x1;
+        u32 y1;
+        u32 x2;
+        u32 y2;
     };
 
     union Vec2 {
@@ -61,7 +65,7 @@ public:
         Vec2 topleft;
         Vec2 dims;
     };
-    virtual void draw_quickrect(DrawState s, QuickRect a) = 0;
+    virtual void draw_quickrect(QuickRect a) = 0;
 
     struct Polygon {
         Color24 col[4];
@@ -73,7 +77,7 @@ public:
         bool quad; // or tri
         bool gouraud; // or flat
     };
-    virtual void draw_polygon(DrawState s, Polygon a) = 0;
+    virtual void draw_polygon(const DrawState& s, Polygon a) = 0;
 
     struct Blit {
         Vec2 src;
@@ -101,7 +105,7 @@ public:
         bool trans;
         bool tex;
     };
-    virtual void draw_rect(DrawState s, Rect a) = 0;
+    virtual void draw_rect(const DrawState& s, Rect a) = 0;
 };
 
 }
