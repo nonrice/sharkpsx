@@ -34,7 +34,7 @@ void blit_incr(Renderer::Blit* a){
 }
 
 bool blit_valid(const Renderer::Blit* a){
-    return a->cur.y >= a->cur.y + a->dims.y;
+    return a->cur.y < a->src.y + a->dims.y;
 }
 
 }

@@ -1,9 +1,8 @@
 #include "SWRenderer.hpp"
 #include "rendererUtil.hpp"
 #include "logging.hpp"
+#include "Panic.hpp"
 
-// turn off log
-#define LOG_DBG(...)
 
 namespace pse {
 
@@ -25,7 +24,6 @@ void SWRenderer::draw_quickrect(QuickRect a){
     Color16 c = color16_from_24(a.color);
     c.m = 0;
 
-    LOG_DBG("{} {} {} {}", a.topleft.x, a.topleft.y, a.dims.x, a.dims.y);
     for (u16 y=0; y<a.dims.y; y++){
         for (u16 x=0; x<a.dims.x; x++){
             // ignores drawstate so use raw method
@@ -37,21 +35,41 @@ void SWRenderer::draw_quickrect(QuickRect a){
 void SWRenderer::draw_rect(const DrawState& s, Rect a){
     m_dirty = true;
 
-    LOG_DBG("rect type {}", a.sz);
-    switch (a.sz){
+    u32 lx, ly;
+    switch (a.sz) {
         case Rect::PIX:
-            pixel(s, a.src.x, a.src.y, color16_from_24(a.col).val);
+            lx = ly = 1;
+            break;
+        case Rect::SPR8:
+            lx = ly = 8;
+            break;
+        case Rect::SPR16:
+            lx = ly = 16;
             break;
         case Rect::VAR:
-            // ignoring texturing for now...
-            for (s32 x=a.src.x; x<a.src.x+a.dims.x; x++) {
-                for (s32 y=a.src.y; y<a.src.y+a.dims.y; y++) {
-                    pixel(s, x, y, color16_from_24(a.col).val);
-                }
-            }
+            lx = a.dims.x;
+            ly = a.dims.y;
             break;
         default:
-            LOG_DBG("Unsupported rect");
+            throw Panic("Invalid rect");
+    }
+
+    for (s32 x=0; x<lx; x++) {
+        for (s32 y=0; y<ly; y++) {
+            u16 col = color16_from_24(a.col).val;
+            if (a.tex) {
+                s32 u = (a.uv.u + x) % 256;
+                s32 v = (a.uv.v + y) % 256;
+
+                // change when we get CLUT
+                s32 xv = 64 * s.xpg + u;
+                s32 yv = 64 * s.ypg + v;
+
+                col = m_vram[to_flat(xv, yv)];
+            }
+
+            pixel(s, a.src.x + x, a.src.y + y, col);
+        }
     }
 }
 
@@ -64,8 +82,7 @@ bool SWRenderer::blit_cv(Blit* a, usize sz, const u32* d){
 
     for (usize i=0; i<sz; i++){
         Pack16_32 val{ d[i] };
-        for (u16 p : { val.hi.get(), val.lo.get() }){ 
-            LOG_DBG("blitcv {} {} " HEX16, a->cur.x, a->cur.y, p);
+        for (u16 p : { val.lo.get(), val.hi.get() }){
             m_vram[to_flat(a->cur.x, a->cur.y)] = p;
             blit_incr(a);
             if (!blit_valid(a)){
@@ -93,7 +110,6 @@ bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
 }
 
 void SWRenderer::pixel(const DrawState& s, u16 x, u16 y, u16 c) {
-    // TODO add clipping behavior for out of bounds draw
     s32 px = x + s.ox;
     s32 py = y + s.oy;
     if (px < s.x1 || px > s.x2 || py < s.y1 || py > s.y2) {

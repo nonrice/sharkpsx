@@ -57,6 +57,8 @@ private:
 
     bool transf_list_node(s32 ch);
 
+    bool transf_block(s32 ch);
+
     union Ctl {
         u32 val;
     };

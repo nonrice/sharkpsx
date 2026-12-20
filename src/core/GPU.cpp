@@ -72,7 +72,6 @@ void GPU::wr_gp0(u32 val){
 }
 
 void GPU::process_cmd(u32 val){
-    LOG_DBG("Processing " HEX32, val);
     if (m_cmd.state == CmdParse::START){
         LOG_DBG("Is start...");
         u8 opcode = val >> 24;
@@ -195,7 +194,6 @@ void GPU::process_cmd(u32 val){
                 m_cmd.state = CmdParse::CVBLIT_SRC;
                 break;
             case CmdParse::CVBLIT_SRC:
-                LOG_DBG("src " HEX32, val);
                 m_cmd.cvblit.cur.val = m_cmd.cvblit.src.val = val;
                 m_cmd.state = CmdParse::CVBLIT_DIMS;
                 break;
@@ -319,8 +317,12 @@ void GPU::wr_gp1(u32 val){
 }
 
 void GPU::gp0_e1(u32 val){
+    // break into own method once getting polygon page switch
     m_stat.texpg_x = get_bf32<0, 3>(val);
     m_stat.texpg_y = get_b32<4>(val);
+    m_draw_state.xpg = m_stat.texpg_x;
+    m_draw_state.ypg = m_stat.texpg_y;
+
     m_stat.sem_trans = get_bf32<5, 6>(val);
     m_stat.texpg_co = get_bf32<7, 8>(val);
     m_stat.dither = get_b32<9>(val);
@@ -340,8 +342,6 @@ void GPU::gp0_e2(u32 val){
 }
 void GPU::gp0_e3(u32 val){
     m_draw_state.x1 = get_bf32<0, 9>(val);
-    LOG_DBG("HELLOOOOO GP0E3 CLLAED");
-    LOG_DBG("Offset is " HEX32, m_draw_state.x1);
     m_draw_state.y1 = get_bf32<10, 18>(val);
     m_gp1e3_val = val & ((1 << 18) - 1);
 

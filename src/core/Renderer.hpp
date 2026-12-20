@@ -23,6 +23,18 @@ public:
         u32 y1;
         u32 x2;
         u32 y2;
+        u32 xpg;
+        u32 ypg;
+
+        enum tex_depth_val : u32 {
+            B4 = 0,
+            B8 = 1,
+            B16 = 2
+        };
+        tex_depth_val tex_depth;
+
+
+
     };
 
     union Vec2 {

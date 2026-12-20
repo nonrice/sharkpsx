@@ -76,7 +76,7 @@ bool DMAC::channel_ready(usize id) {
         // Currently dreq check for 1, 2 is technically wrong
         return m_channels[id].block.hi != 0 && m_devs[id]->dma_write_rdy(); // Check DREQ here
     } else if (sync_mode == 2) {
-        return m_devs[id]->dma_read_rdy();
+        return m_devs[id]->dma_write_rdy();
     } else {
         throw Panic("Illegal sync mode");
     }
@@ -114,6 +114,9 @@ void DMAC::transf_unit(s32 ch) {
     if (m_channels[ch].ctl.sync_mode == 2) {
         while (transf_list_node(ch)){}
         m_channels[ch].ctl.start = false;
+    } else if (m_channels[ch].ctl.sync_mode == 1) {
+        while (transf_block(ch)){}
+        m_channels[ch].ctl.start = false;
     } else {
         throw Panic("unsupported transfer mode");
     }
@@ -136,6 +139,28 @@ bool DMAC::transf_list_node(s32 ch) {
     if (nxt == 0x00FFFFFF) {
         return false;
     }
+
+    return true;
+}
+
+bool DMAC::transf_block(s32 ch) {
+    u32 sz = m_channels[ch].block.lo;
+
+    if (m_channels[ch].block.hi == 0) { // remaining
+        return false;
+    }
+
+    for (int i=0; i<sz; i++) {
+        m_devs[ch]->dma_write(m_bus->read32(m_channels[ch].addr));
+        if (m_channels[ch].ctl.incr == 0) {
+            m_channels[ch].addr += 4;
+        } else {
+            m_channels[ch].addr -= 4;
+        }
+
+    }
+
+    m_channels[ch].block.hi = m_channels[ch].block.hi - 1;
 
     return true;
 }
