@@ -14,7 +14,7 @@ public:
         if (m_b >= m_f){
             return m_b - m_f;
         }
-        return m_f + (C+1 - m_b - 1);
+        return m_b + (C - m_f) + 1;
     }
 
     bool full(){

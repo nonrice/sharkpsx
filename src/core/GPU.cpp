@@ -66,14 +66,13 @@ void GPU::wr_gp0(u32 val){
     if (m_cmd.state == CmdParse::START && (val >> 24) == 0){
         return;
     }
-    LOG_DBG("wr gp0:" HEX32, val);
+    // LOG_DBG("wr gp0:" HEX32, val);
 
     process_cmd(val);
 }
 
 void GPU::process_cmd(u32 val){
     if (m_cmd.state == CmdParse::START){
-        LOG_DBG("Is start...");
         u8 opcode = val >> 24;
         switch ((opcode >> 5) & 0x7) {
             case 0:
@@ -101,8 +100,6 @@ void GPU::process_cmd(u32 val){
                 m_cmd.rect.trans = get_b32<25>(val);
                 m_cmd.rect.tex = get_b32<26>(val);
                 m_cmd.rect.sz = get_bf32<27, 28>(val);
-
-                LOG_DBG("Rect: " HEX32 " rect sz: {}", val, m_cmd.rect.sz);
 
                 m_cmd.state = CmdParse::RECT_COLOR;
                 break;
@@ -264,7 +261,6 @@ void GPU::process_cmd(u32 val){
             m_renderer.draw_polygon(m_draw_state, m_cmd.polygon);
             break;
         case CmdParse::RECT_DONE:
-            LOG_DBG("Rect done");
             m_cmd.state = CmdParse::START;
             m_renderer.draw_rect(m_draw_state, m_cmd.rect);
             break;
