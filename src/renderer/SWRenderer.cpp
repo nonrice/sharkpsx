@@ -66,19 +66,76 @@ void SWRenderer::draw_rect(const DrawState& s, Rect a){
                     continue;
                 }
             }
+            s32 xd = a.src.x + x;
+            s32 yd = a.src.y + y;
 
-            pixel(s, a.src.x + x, a.src.y + y, col);
+            col = apply_blend(s, a.trans, a.tex, col, xd, yd);
+            pixel(s, xd, yd, col);
         }
     }
+}
+
+u32 SWRenderer::apply_blend(const DrawState &s, bool en, bool tex, u16 c, s32 x, s32 y) {
+    if (tex && c == 0) {
+        return -1;
+    }
+
+    if (!en) {
+        return c;
+    }
+
+    // en true, but if texture and no tex blend bit, ignore
+    if (tex && !(c & 0x7000)) {
+        return c;
+    }
+
+    Color16 c0{ m_vram[to_flat(x, y)] };
+    Color16 c1{ c };
+
+    u16 r, g, b;
+
+    switch (s.semitrans) {
+        case 0:
+            r = (c0.r + c1.r) / 2;
+            g = (c0.g + c1.g) / 2;
+            b = (c0.b + c1.b) / 2;
+            break;
+        case 1:
+            r = (c0.r + c1.r);
+            g = (c0.g + c1.g);
+            b = (c0.b + c1.b);
+            break;
+        case 2:
+            r = (c0.r - c1.r);
+            g = (c0.g - c1.g);
+            b = (c0.b - c1.b);
+            break;
+        case 3:
+            r = (c0.r + c1.r/4);
+            g = (c0.g + c1.g/4);
+            b = (c0.b + c1.b/4);
+            break;
+    }
+
+    u16 sr = std::clamp(static_cast<s16>(r), static_cast<s16>(0), static_cast<s16>(31));
+    u16 sg = std::clamp(static_cast<s16>(g), static_cast<s16>(0), static_cast<s16>(31));
+    u16 sb = std::clamp(static_cast<s16>(b), static_cast<s16>(0), static_cast<s16>(31));
+
+    Color16 res{0};
+    res.r = sr;
+    res.g = sg;
+    res.b = sb;
+
+    return res.val;
 }
 
 u16 SWRenderer::sample_tex(const DrawState& s, s32 u, s32 v, s32 xpg, s32 ypg, s32 xcl, s32 ycl) {
     s32 yv = 256 * ypg + v;
 
     s32 xv;
-    if (s.tex_depth == DrawState::B16) {
+    if (s.tex_depth == 2) { // 16
         xv = 64*xpg + u;
-    } else if (s.tex_depth == DrawState::B8) {
+    } else if (s.tex_depth == 1) { // 8
         xv = 64*xpg + u/2;
     } else {
         xv = 64*xpg + u/4;
@@ -87,9 +144,9 @@ u16 SWRenderer::sample_tex(const DrawState& s, s32 u, s32 v, s32 xpg, s32 ypg, s
     u16* tab = &m_vram[to_flat(xcl*16, ycl)];
     u16 col = m_vram[to_flat(xv, yv)];
 
-    if (s.tex_depth == DrawState::B16) {
+    if (s.tex_depth == 2) {
         return col;
-    } else if (s.tex_depth == DrawState::B8) {
+    } else if (s.tex_depth == 1) {
         s32 sf = 8 * (u % 2);
         return tab[(col & (0xFF << sf)) >> sf];
     } else {

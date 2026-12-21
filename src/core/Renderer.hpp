@@ -26,15 +26,8 @@ public:
         u32 xpg;
         u32 ypg;
 
-        enum tex_depth_val : u32 {
-            B4 = 0,
-            B8 = 1,
-            B16 = 2
-        };
-        tex_depth_val tex_depth;
-
-
-
+        u8 tex_depth; // w4=0, w8=1, w16=2
+        u8 semitrans;
     };
 
     union Vec2 {

@@ -19,6 +19,8 @@ public:
     virtual bool blit_vc(Blit* a, usize sz, u32* d) override;
     virtual void draw_rect(const DrawState& s, Rect a) override;
 
+    u32 apply_blend(const DrawState &s, bool en, bool tex, u16 c, s32 x, s32 y);
+
     u16 sample_tex(const DrawState &s, s32 u, s32 v, s32 xpg, s32 ypg, s32 xcl, s32 ycl);
 
 private:
