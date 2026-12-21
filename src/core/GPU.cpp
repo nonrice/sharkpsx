@@ -325,6 +325,9 @@ void GPU::gp0_e1(u32 val){
 
     m_stat.sem_trans = get_bf32<5, 6>(val);
     m_stat.texpg_co = get_bf32<7, 8>(val);
+
+    m_draw_state.tex_depth = static_cast<Renderer::DrawState::tex_depth_val>(static_cast<u32>(m_stat.texpg_co));
+
     m_stat.dither = get_b32<9>(val);
     m_stat.draw_disp = get_b32<10>(val);
     m_stat.texpg_y2 = get_b32<11>(val);

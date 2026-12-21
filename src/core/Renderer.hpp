@@ -65,7 +65,8 @@ public:
     union UV {
         u32 val;
 
-        bf32<16, 31> c;
+        bf32<16, 21> xcl;
+        bf32<22, 30> ycl;
         bf32<0, 7> u;
         bf32<8, 15> v;
     };

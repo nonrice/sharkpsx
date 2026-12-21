@@ -18,6 +18,9 @@ public:
     virtual bool blit_cv(Blit* a, usize sz, const u32* d) override;
     virtual bool blit_vc(Blit* a, usize sz, u32* d) override;
     virtual void draw_rect(const DrawState& s, Rect a) override;
+
+    u16 sample_tex(const DrawState &s, s32 u, s32 v, s32 xpg, s32 ypg, s32 xcl, s32 ycl);
+
 private:
     OnVBlankType m_on_vblank;
     std::unique_ptr<u16[]> m_vram;

@@ -61,15 +61,37 @@ void SWRenderer::draw_rect(const DrawState& s, Rect a){
                 s32 u = (a.uv.u + x) % 256;
                 s32 v = (a.uv.v + y) % 256;
 
-                // change when we get CLUT
-                s32 xv = 64 * s.xpg + u;
-                s32 yv = 64 * s.ypg + v;
-
-                col = m_vram[to_flat(xv, yv)];
+                col = sample_tex(s, u, v, s.xpg, s.ypg, a.uv.xcl, a.uv.ycl);
             }
 
             pixel(s, a.src.x + x, a.src.y + y, col);
         }
+    }
+}
+
+u16 SWRenderer::sample_tex(const DrawState& s, s32 u, s32 v, s32 xpg, s32 ypg, s32 xcl, s32 ycl) {
+    s32 yv = 256 * ypg + v;
+
+    s32 xv;
+    if (s.tex_depth == DrawState::B16) {
+        xv = 64*xpg + u;
+    } else if (s.tex_depth == DrawState::B8) {
+        xv = 64*xpg + u/2;
+    } else {
+        xv = 64*xpg + u/4;
+    }
+
+    u16* tab = &m_vram[to_flat(xcl*16, ycl)];
+    u16 col = m_vram[to_flat(xv, yv)];
+
+    if (s.tex_depth == DrawState::B16) {
+        return col;
+    } else if (s.tex_depth == DrawState::B8) {
+        s32 sf = 8 * (u % 2);
+        return tab[(col & (0xFF << sf)) >> sf];
+    } else {
+        s32 sf = 4 * (u % 4);
+        return tab[(col & (0xF << sf)) >> sf];
     }
 }
 
