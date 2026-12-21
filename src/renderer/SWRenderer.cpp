@@ -62,6 +62,9 @@ void SWRenderer::draw_rect(const DrawState& s, Rect a){
                 s32 v = (a.uv.v + y) % 256;
 
                 col = sample_tex(s, u, v, s.xpg, s.ypg, a.uv.xcl, a.uv.ycl);
+                if (col == 0) {
+                    continue;
+                }
             }
 
             pixel(s, a.src.x + x, a.src.y + y, col);
