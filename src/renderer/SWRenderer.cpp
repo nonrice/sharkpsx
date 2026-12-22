@@ -85,11 +85,12 @@ u32 SWRenderer::apply_blend(const DrawState &s, bool en, bool tex, u16 c, s32 x,
     }
 
     // en true, but if texture and no tex blend bit, ignore
-    if (tex && !(c & 0x7000)) {
+    if (tex && !(c & 0x8000)) {
         return c;
     }
 
-    Color16 c0{ m_vram[to_flat(x, y)] };
+    // TODO don't like this way but fine for now...
+    Color16 c0{ m_vram[to_flat(s.ox + x, s.oy + y)] };
     Color16 c1{ c };
 
     u16 r, g, b;
