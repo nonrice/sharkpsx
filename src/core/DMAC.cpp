@@ -74,7 +74,15 @@ bool DMAC::channel_ready(usize id) {
         return m_channels[id].ctl.force_start;
     } else if (sync_mode == 1) {
         // Currently dreq check for 1, 2 is technically wrong
-        return m_channels[id].block.hi != 0 && m_devs[id]->dma_write_rdy(); // Check DREQ here
+        if (m_channels[id].block.hi == 0) {
+            return false;
+        }
+
+        if (m_channels[id].ctl.dir == 1) {
+            return m_devs[id]->dma_write_rdy();
+        } else {
+            return m_devs[id]->dma_read_rdy();
+        }
     } else if (sync_mode == 2) {
         return m_devs[id]->dma_write_rdy();
     } else {
@@ -151,7 +159,12 @@ bool DMAC::transf_block(s32 ch) {
     }
 
     for (int i=0; i<sz; i++) {
-        m_devs[ch]->dma_write(m_bus->read32(m_channels[ch].addr));
+        if (m_channels[ch].ctl.dir == 1) {
+            m_devs[ch]->dma_write(m_bus->read32(m_channels[ch].addr));
+        } else {
+            m_bus->write32(m_channels[ch].addr, m_devs[ch]->dma_read());
+        }
+
         if (m_channels[ch].ctl.incr == 0) {
             m_channels[ch].addr += 4;
         } else {

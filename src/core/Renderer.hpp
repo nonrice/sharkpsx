@@ -28,6 +28,9 @@ public:
 
         u8 tex_depth; // w4=0, w8=1, w16=2
         u8 semitrans;
+
+        bool mask_set;
+        bool mask_prot;
     };
 
     union Vec2 {

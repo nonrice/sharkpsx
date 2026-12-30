@@ -1,4 +1,10 @@
+#define PSE_LOGGING
+
 #include "SWRenderer.hpp"
+
+#include <iostream>
+#include <ostream>
+
 #include "rendererUtil.hpp"
 #include "logging.hpp"
 #include "Panic.hpp"
@@ -180,9 +186,12 @@ bool SWRenderer::blit_cv(Blit* a, usize sz, const u32* d){
 
 bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
     for (usize i=0; i<sz; i++){
-        for (s8 s=16; s>=0; s-=16){
-            LOG_DBG("blitvc {} {}", a->cur.x, a->cur.y);
-            d[i] |= m_vram[to_flat(a->cur.x, a->cur.y)] << s;
+        for (s8 s=0; s<=16; s+=16) {
+            d[i] &= ~(static_cast<u32>(0xFFFF) << s);
+            d[i] |= static_cast<u32>(m_vram[to_flat(a->cur.x, a->cur.y)]) << s;
+
+            // LOG_DBG(HEX32, d[i]);
+
             blit_incr(a);
             if (!blit_valid(a)){
                 return false;
@@ -199,6 +208,15 @@ void SWRenderer::pixel(const DrawState& s, u16 x, u16 y, u16 c) {
         return;
     }
     u32 i = to_flat(px, py);
+
+    if (s.mask_prot && (m_vram[i] & 0x8000)) {
+        return;
+    }
+
+    if (s.mask_set) {
+        c |= 0x8000;
+    }
+
     m_vram[i] = c;
 }
 

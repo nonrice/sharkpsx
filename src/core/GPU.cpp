@@ -54,9 +54,10 @@ u32 GPU::rd_gpustat(){
 
 u32 GPU::rd_gpuread(){
     if (m_cmd.state == CmdParse::VCBLIT_INPROGRESS){
-        if (!m_renderer.blit_vc(&m_cmd.cvblit, 1, &m_gpuread_res)){
+        if (!m_renderer.blit_vc(&m_cmd.vcblit, 1, &m_gpuread_res)){
             m_cmd.state = CmdParse::START;
             m_stat.rdy_vram = false;
+            m_stat.rdy_cmd = 1; // need to have a better way to couple with CmdParse::start
         }
     }
     return m_gpuread_res;
@@ -66,7 +67,7 @@ void GPU::wr_gp0(u32 val){
     if (m_cmd.state == CmdParse::START && (val >> 24) == 0){
         return;
     }
-    // LOG_DBG("wr gp0:" HEX32, val);
+    LOG_DBG("wr gp0:" HEX32, val);
 
     process_cmd(val);
 }
@@ -201,6 +202,7 @@ void GPU::process_cmd(u32 val){
             case CmdParse::CVBLIT_INPROGRESS:
                 //TODO revisit,add buffering bc this is super slow:(
                 if (!m_renderer.blit_cv(&m_cmd.cvblit, 1, &val)){
+                    LOG_DBG("blit done");
                     m_cmd.state = CmdParse::START;
                 }
                 break;
@@ -266,8 +268,10 @@ void GPU::process_cmd(u32 val){
             break;
         default:
             break;
-
     }
+
+    m_stat.rdy_cmd = m_cmd.state == CmdParse::START ? 1 : 0;
+    // m_stat.rdy_cmd = 1;
 }
 
 void GPU::wr_gp1(u32 val){
@@ -363,6 +367,8 @@ void GPU::gp0_e5(u32 val){
 
 }
 void GPU::gp0_e6(u32 val){
+    m_draw_state.mask_set = get_b32<0>(val);
+    m_draw_state.mask_prot = get_b32<1>(val);
     m_stat.set_mask = get_b32<0>(val);
     m_stat.draw_mask = get_b32<1>(val);
 }
@@ -456,6 +462,12 @@ void GPU::gp1_10(u32 val){
             break;
         case 5:
             m_gpuread_res = m_gp1e5_val;
+            break;
+        case 7:
+            m_gpuread_res = 2; //v2 gpu
+            break;
+        case 8:
+            m_gpuread_res = 0;
             break;
     }
 }

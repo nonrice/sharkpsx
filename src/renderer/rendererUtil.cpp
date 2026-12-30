@@ -1,5 +1,7 @@
 #include "rendererUtil.hpp"
 
+#include "logging.hpp"
+
 namespace pse {
 
 Renderer::Color16 color16_from_24(Renderer::Color24 c){
@@ -20,7 +22,9 @@ void blit_incr(Renderer::Blit* a){
     u16 cx = a->cur.x;
     u16 cy = a->cur.y;
     u16 l = a->src.x;
-    u16 r = l + a->dims.x;
+    bool odd = (a->dims.x % 2) && (a->dims.y % 2) && (cy == a->src.y + a->dims.y - 1);
+    LOG_DBG("odd {}", odd);
+    u16 r = l + a->dims.x + odd;
     u16 b = a->src.y + a->dims.y;
 
     cx += 1;
