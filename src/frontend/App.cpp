@@ -39,7 +39,7 @@ bool App::init(){
 
     if ((m_imp->win = SDL_CreateWindow(
                     "VRAM view", VRAM_WIDTH, VRAM_HEIGHT,
-                    SDL_WINDOW_ALWAYS_ON_TOP
+                    SDL_WINDOW_ALWAYS_ON_TOP | SDL_WINDOW_HIGH_PIXEL_DENSITY
                     )) == nullptr){
         LOG_DBG("SDL could not create window");
         return false;
