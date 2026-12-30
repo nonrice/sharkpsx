@@ -15,7 +15,7 @@ public:
     virtual void vblank() override;
     virtual void draw_quickrect(QuickRect a) override;
     virtual void draw_polygon(const DrawState& s, Polygon a) override;
-    virtual bool blit_cv(Blit* a, usize sz, const u32* d) override;
+    virtual bool blit_cv(const DrawState &s, Blit *a, usize sz, const u32 *d) override;
     virtual bool blit_vc(Blit* a, usize sz, u32* d) override;
     virtual void draw_rect(const DrawState& s, Rect a) override;
 

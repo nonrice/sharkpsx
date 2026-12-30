@@ -22,10 +22,9 @@ void blit_incr(Renderer::Blit* a){
     u16 cx = a->cur.x;
     u16 cy = a->cur.y;
     u16 l = a->src.x;
-    bool odd = (a->dims.x % 2) && (a->dims.y % 2) && (cy == a->src.y + a->dims.y - 1);
-    LOG_DBG("odd {}", odd);
-    u16 r = l + a->dims.x + odd;
-    u16 b = a->src.y + a->dims.y;
+    // bool odd = (a->dims.x % 2) && (a->dims.y % 2) && (cy == a->src.y + a->dims.y - 1);
+    // LOG_DBG("odd {}", odd);
+    u16 r = l + (a->dims.x == 0 ? Renderer::VRAM_WIDTH : a->dims.x);
 
     cx += 1;
     if (cx == r){
@@ -38,7 +37,8 @@ void blit_incr(Renderer::Blit* a){
 }
 
 bool blit_valid(const Renderer::Blit* a){
-    return a->cur.y < a->src.y + a->dims.y;
+    return a->cur.y < a->src.y + (a->dims.y == 0 ? Renderer::VRAM_HEIGHT : a->dims.y)
+        && a->cur.x < a->src.x + (a->dims.x == 0 ? Renderer::VRAM_WIDTH : a->dims.x);
 }
 
 }

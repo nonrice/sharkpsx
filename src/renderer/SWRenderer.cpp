@@ -166,13 +166,21 @@ void SWRenderer::draw_polygon(const DrawState& s, Polygon a){
     LOG_DBG("{} {}", a.vert[2].x, a.vert[2].y);
 }
 
-bool SWRenderer::blit_cv(Blit* a, usize sz, const u32* d){
+bool SWRenderer::blit_cv(const DrawState& s, Blit* a, usize sz, const u32* d){
     m_dirty = true;
 
     for (usize i=0; i<sz; i++){
         Pack16_32 val{ d[i] };
         for (u16 p : { val.lo.get(), val.hi.get() }){
-            m_vram[to_flat(a->cur.x, a->cur.y)] = p;
+            if (s.mask_set) {
+                p |= 0x8000;
+            }
+
+            u32 j = to_flat(a->cur.x % VRAM_WIDTH, a->cur.y % VRAM_HEIGHT);
+            if (!(s.mask_prot && (m_vram[j] & 0x8000))) {
+                m_vram[j] = p;
+            }
+
             blit_incr(a);
             if (!blit_valid(a)){
                 return false;
@@ -188,14 +196,19 @@ bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
     for (usize i=0; i<sz; i++){
         for (s8 s=0; s<=16; s+=16) {
             d[i] &= ~(static_cast<u32>(0xFFFF) << s);
-            d[i] |= static_cast<u32>(m_vram[to_flat(a->cur.x, a->cur.y)]) << s;
+            d[i] |= static_cast<u32>(m_vram[to_flat(a->cur.x % VRAM_WIDTH, a->cur.y % VRAM_HEIGHT)]) << s;
 
             // LOG_DBG(HEX32, d[i]);
 
             blit_incr(a);
-            if (!blit_valid(a)){
-                return false;
+            if (!blit_valid(a) && s == 0) {
+                // special extra halfword behavior for vram read
+                a->cur.x = a->src.x + a->dims.x;
+                a->cur.y = a->dims.y + a->src.y - 1;
             }
+        }
+        if (!blit_valid(a)){
+            return false;
         }
     }
     return blit_valid(a);

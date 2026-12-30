@@ -9,7 +9,7 @@ class Renderer {
 public:
     static constexpr usize VRAM_SIZE = 1024 * 512; // 1mb
     static constexpr usize VRAM_WIDTH = 1024;
-    static constexpr usize VRAM_HEIGHT = 1024;
+    static constexpr usize VRAM_HEIGHT = 512;
 
     virtual ~Renderer() = default;
 
@@ -93,7 +93,7 @@ public:
         Vec2 dims;
         Vec2 cur;
     };
-    virtual bool blit_cv(Blit* a, usize sz, const u32* d) = 0;
+    virtual bool blit_cv(const DrawState &s, Blit *a, usize sz, const u32 *d) = 0;
     virtual bool blit_vc(Blit* a, usize sz, u32* d) = 0;
 
     struct Rect {
