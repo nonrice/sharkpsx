@@ -41,4 +41,8 @@ bool blit_valid(const Renderer::Blit* a){
         && a->cur.x < a->src.x + (a->dims.x == 0 ? Renderer::VRAM_WIDTH : a->dims.x);
 }
 
+u32 blit_idx(const Renderer::Blit* a) {
+    return to_flat(a->cur.x % Renderer::VRAM_WIDTH, a->cur.y % Renderer::VRAM_HEIGHT);
+}
+
 }

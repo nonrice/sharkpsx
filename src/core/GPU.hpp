@@ -136,6 +136,11 @@ private:
             VCBLIT_SRC,
             VCBLIT_DIMS,
             VCBLIT_INPROGRESS,
+            VVBLIT_START,
+            VVBLIT_SRC,
+            VVBLIT_DEST,
+            VVBLIT_DIMS,
+            VVBLIT_DONE,
             RECT_COLOR,
             RECT_SRC,
             RECT_UV,
@@ -148,6 +153,7 @@ private:
             Renderer::Polygon polygon;
             Renderer::Blit cvblit;
             Renderer::Blit vcblit;
+            Renderer::VVBlit vvblit;
             Renderer::Rect rect;
         };
 

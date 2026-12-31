@@ -96,6 +96,12 @@ public:
     virtual bool blit_cv(const DrawState &s, Blit *a, usize sz, const u32 *d) = 0;
     virtual bool blit_vc(Blit* a, usize sz, u32* d) = 0;
 
+    struct VVBlit {
+        Blit s;
+        Blit t;
+    };
+    virtual void blit_vv(const DrawState& s, VVBlit* a) = 0;
+
     struct Rect {
         enum Size : u8 {
             VAR = 0,

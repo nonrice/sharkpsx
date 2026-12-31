@@ -68,7 +68,7 @@ void GPU::wr_gp0(u32 val){
     if (m_cmd.state == CmdParse::START && (val >> 24) == 0){
         return;
     }
-    LOG_DBG("wr gp0:" HEX32, val);
+    // LOG_DBG("wr gp0:" HEX32, val);
 
     process_cmd(val);
 }
@@ -83,7 +83,7 @@ void GPU::process_cmd(u32 val){
                         m_cmd.state = CmdParse::QUICKRECT_COLOR;
                         break;
                     default:
-                        LOG_DBG("unspported gpu mmio (gp0)");
+                        LOG_DBG("unspported gpu mmio (gp0) " HEX32, val);
                         // throw Panic("unsupported gpu mmio (gp0)");
                 }
                 break;
@@ -104,6 +104,9 @@ void GPU::process_cmd(u32 val){
                 m_cmd.rect.sz = get_bf32<27, 28>(val);
 
                 m_cmd.state = CmdParse::RECT_COLOR;
+                break;
+            case 4:
+                m_cmd.state = CmdParse::VVBLIT_START;
                 break;
             case 5:
                 m_cmd.state = CmdParse::CVBLIT_START;
@@ -188,6 +191,25 @@ void GPU::process_cmd(u32 val){
                 }
                 break;
 
+            case CmdParse::VVBLIT_START:
+                m_cmd.state = CmdParse::VVBLIT_SRC;
+                LOG_DBG("Start VVBLIT");
+                break;
+            case CmdParse::VVBLIT_SRC:
+                m_cmd.vvblit.s.cur.val = m_cmd.vvblit.s.src.val = val;
+                m_cmd.state = CmdParse::VVBLIT_DEST;
+                break;
+            case CmdParse::VVBLIT_DEST:
+                m_cmd.vvblit.t.cur.val = m_cmd.vvblit.t.src.val = val;
+                m_cmd.state = CmdParse::VVBLIT_DIMS;
+                break;
+            case CmdParse::VVBLIT_DIMS:
+                m_cmd.vvblit.s.dims.val = val;
+                m_cmd.vvblit.t.dims.val = val;
+                m_cmd.state = CmdParse::VVBLIT_DONE;
+                LOG_DBG("VVBLIT DONE");
+                break;
+
             // cpu to vram blit
             case CmdParse::CVBLIT_START:
                 m_cmd.state = CmdParse::CVBLIT_SRC;
@@ -266,6 +288,10 @@ void GPU::process_cmd(u32 val){
         case CmdParse::RECT_DONE:
             m_cmd.state = CmdParse::START;
             m_renderer.draw_rect(m_draw_state, m_cmd.rect);
+            break;
+        case CmdParse::VVBLIT_DONE:
+            m_cmd.state = CmdParse::START;
+            m_renderer.blit_vv(m_draw_state, &m_cmd.vvblit);
             break;
         default:
             break;

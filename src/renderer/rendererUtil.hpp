@@ -12,4 +12,6 @@ void blit_incr(Renderer::Blit* a);
 
 bool blit_valid(const Renderer::Blit* a);
 
+u32 blit_idx(const Renderer::Blit* a);
+
 }

@@ -172,14 +172,8 @@ bool SWRenderer::blit_cv(const DrawState& s, Blit* a, usize sz, const u32* d){
     for (usize i=0; i<sz; i++){
         Pack16_32 val{ d[i] };
         for (u16 p : { val.lo.get(), val.hi.get() }){
-            if (s.mask_set) {
-                p |= 0x8000;
-            }
-
-            u32 j = to_flat(a->cur.x % VRAM_WIDTH, a->cur.y % VRAM_HEIGHT);
-            if (!(s.mask_prot && (m_vram[j] & 0x8000))) {
-                m_vram[j] = p;
-            }
+            u32 j = blit_idx(a);
+            wr_mask(s, j, p);
 
             blit_incr(a);
             if (!blit_valid(a)){
@@ -191,12 +185,32 @@ bool SWRenderer::blit_cv(const DrawState& s, Blit* a, usize sz, const u32* d){
     return blit_valid(a);
 }
 
+void SWRenderer::blit_vv(const DrawState& s, VVBlit* a) {
+    m_dirty = true;
+
+    static constexpr usize B = 128;
+    static std::array<u16, B> buf{};
+
+    while (blit_valid(&a->s)) {
+        int r=0;
+        for (; r<B && blit_valid(&a->s); r++) {
+            buf[r] = m_vram[blit_idx(&a->s)];
+            blit_incr(&a->s);
+        }
+
+        for (int i=0; i<r; i++) {
+            wr_mask(s, blit_idx(&a->t), buf[i]);
+            blit_incr(&a->t);
+        }
+    }
+}
+
 
 bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
     for (usize i=0; i<sz; i++){
         for (s8 s=0; s<=16; s+=16) {
             d[i] &= ~(static_cast<u32>(0xFFFF) << s);
-            d[i] |= static_cast<u32>(m_vram[to_flat(a->cur.x % VRAM_WIDTH, a->cur.y % VRAM_HEIGHT)]) << s;
+            d[i] |= static_cast<u32>(m_vram[blit_idx(a)]) << s;
 
             // LOG_DBG(HEX32, d[i]);
 
@@ -214,14 +228,7 @@ bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
     return blit_valid(a);
 }
 
-void SWRenderer::pixel(const DrawState& s, u16 x, u16 y, u16 c) {
-    s32 px = x + s.ox;
-    s32 py = y + s.oy;
-    if (px < s.x1 || px > s.x2 || py < s.y1 || py > s.y2) {
-        return;
-    }
-    u32 i = to_flat(px, py);
-
+void SWRenderer::wr_mask(const DrawState& s, u32 i, u16 c) {
     if (s.mask_prot && (m_vram[i] & 0x8000)) {
         return;
     }
@@ -231,6 +238,17 @@ void SWRenderer::pixel(const DrawState& s, u16 x, u16 y, u16 c) {
     }
 
     m_vram[i] = c;
+}
+
+void SWRenderer::pixel(const DrawState& s, u16 x, u16 y, u16 c) {
+    s32 px = x + s.ox;
+    s32 py = y + s.oy;
+    if (px < s.x1 || px > s.x2 || py < s.y1 || py > s.y2) {
+        return;
+    }
+    u32 i = to_flat(px, py);
+
+    wr_mask(s, i, c);
 }
 
 
