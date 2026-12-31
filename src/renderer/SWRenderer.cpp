@@ -30,10 +30,10 @@ void SWRenderer::draw_quickrect(QuickRect a){
     Color16 c = color16_from_24(a.color);
     c.m = 0;
 
-    for (u16 y=0; y<a.dims.y; y++){
-        for (u16 x=0; x<a.dims.x; x++){
+    for (u16 y=0; y< (a.dims.y & 0x1FF); y++){
+        for (u16 x=0; x< (((a.dims.x & 0x3FF) + 0xF) & (~0xF)); x++){
             // ignores drawstate so use raw method
-            m_vram[to_flat(a.topleft.x + x, a.topleft.y + y)] = c.val;
+            m_vram[to_flat((a.topleft.x & 0x3F0) + x, (a.topleft.y & 0x1FF) + y)] = c.val;
         }
     }
 }
