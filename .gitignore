@@ -17,4 +17,5 @@ ps1-tests
 gteout*
 .idea
 cmake-*
-
+out
+.ignore
