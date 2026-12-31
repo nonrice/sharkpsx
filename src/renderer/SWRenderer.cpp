@@ -192,13 +192,15 @@ void SWRenderer::blit_vv(const DrawState& s, VVBlit* a) {
     static std::array<u16, B> buf{};
 
     while (blit_valid(&a->s)) {
-        int r=0;
-        for (; r<B && blit_valid(&a->s); r++) {
+        u32 r=0;
+        u32 cy = a->s.cur.y;
+
+        for (; r<B && blit_valid(&a->s) && a->s.cur.y == cy; r++) {
             buf[r] = m_vram[blit_idx(&a->s)];
             blit_incr(&a->s);
         }
 
-        for (int i=0; i<r; i++) {
+        for (u32 i=0; i<r; i++) {
             wr_mask(s, blit_idx(&a->t), buf[i]);
             blit_incr(&a->t);
         }
