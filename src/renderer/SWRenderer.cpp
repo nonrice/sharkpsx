@@ -167,6 +167,10 @@ void SWRenderer::draw_polygon(const DrawState& s, Polygon a){
 }
 
 bool SWRenderer::blit_cv(const DrawState& s, Blit* a, usize sz, const u32* d){
+    if (!blit_valid(a)){
+        return false;
+    }
+
     m_dirty = true;
 
     for (usize i=0; i<sz; i++){
@@ -209,6 +213,10 @@ void SWRenderer::blit_vv(const DrawState& s, VVBlit* a) {
 
 
 bool SWRenderer::blit_vc(Blit* a, usize sz, u32* d){
+    if (!blit_valid(a)){
+        return false;
+    }
+
     for (usize i=0; i<sz; i++){
         for (s8 s=0; s<=16; s+=16) {
             d[i] &= ~(static_cast<u32>(0xFFFF) << s);

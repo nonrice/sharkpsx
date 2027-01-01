@@ -1,17 +1,17 @@
 #pragma once
 
-#include "MMIODevice.hpp"
 #include "BitField.hpp"
 #include "DMADevice.hpp"
 #include "EventScheduler.hpp"
 #include "Fifo.hpp"
-#include "Renderer.hpp"
 #include "IntCtl.hpp"
+#include "MMIODevice.hpp"
+#include "Renderer.hpp"
 
 namespace pse {
 
 class GPU : public MMIODevice, public DMADevice {
-public:
+  public:
     GPU(Renderer& r, EventSched* sched, IntCtl* intc);
 
     u32 read(u32 offset) override;
@@ -22,13 +22,13 @@ public:
     u32 dma_read() override;
     void dma_write(u32 val) override;
 
-private:
+  private:
     Renderer& m_renderer;
     IntCtl* m_intc;
     EventSched* m_sched;
 
     // Don't actually need this for now
-    //Fifo<u32, 16> m_cmdbuf;
+    // Fifo<u32, 16> m_cmdbuf;
 
     u32 rd_gpustat();
     u32 rd_gpuread();
@@ -47,7 +47,7 @@ private:
         b32<11> set_mask;
         b32<12> draw_mask;
         b32<13> interlace_field;
-        b32<14> flip; // v1 only?
+        b32<14> flip;     // v1 only?
         b32<15> texpg_y2; // 2mb only
         b32<16> hres2;
         bf32<17, 18> hres1;
@@ -147,8 +147,8 @@ private:
             RECT_DIMS,
             RECT_DONE
         };
-        
-        union { 
+
+        union {
             Renderer::QuickRect quickrect;
             Renderer::Polygon polygon;
             Renderer::Blit cvblit;
@@ -164,4 +164,4 @@ private:
     CmdParse m_cmd;
 };
 
-}
+} // namespace pse

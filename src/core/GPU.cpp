@@ -117,14 +117,12 @@ void GPU::process_cmd(u32 val){
             case 7:
                 switch (opcode) {
                     case 0xe1:
-                        LOG_DBG("PARSED E1");
                         gp0_e1(val);
                         break;
                     case 0xe2:
                         gp0_e2(val);
                         break;
                     case 0xe3:
-                        LOG_DBG("PARSED E3");
                         gp0_e3(val);
                         break;
                     case 0xe4:
@@ -358,7 +356,8 @@ void GPU::gp0_e1(u32 val){
 
     m_stat.dither = get_b32<9>(val);
     m_stat.draw_disp = get_b32<10>(val);
-    m_stat.texpg_y2 = get_b32<11>(val);
+    // 0 since only normal amount of vram
+    //m_stat.texpg_y2 = get_b32<11>(val);
     m_texrect_xflip = get_b32<12>(val);
     m_texrect_yflip = get_b32<13>(val);
 
@@ -368,19 +367,19 @@ void GPU::gp0_e2(u32 val){
     m_texwin_ym = get_bf32<5, 9>(val);
     m_texwin_xo = get_bf32<10, 14>(val);
     m_texwin_yo = get_bf32<15, 19>(val);
-    m_gp1e2_val = val & ((1 << 19) - 1);
+    m_gp1e2_val = val & ((1 << 20) - 1);
 
 }
 void GPU::gp0_e3(u32 val){
     m_draw_state.x1 = get_bf32<0, 9>(val);
     m_draw_state.y1 = get_bf32<10, 18>(val);
-    m_gp1e3_val = val & ((1 << 18) - 1);
+    m_gp1e3_val = val & ((1 << 20) - 1);
 
 }
 void GPU::gp0_e4(u32 val){
     m_draw_state.x2 = get_bf32<0, 9>(val);
     m_draw_state.y2 = get_bf32<10, 18>(val);
-    m_gp1e4_val = val & ((1 << 18) - 1);
+    m_gp1e4_val = val & ((1 << 20) - 1);
 
 }
 void GPU::gp0_e5(u32 val){
@@ -390,7 +389,7 @@ void GPU::gp0_e5(u32 val){
     m_draw_state.oy =
         static_cast<s32>(get_bf32<11, 21>(val)) << 22 >> 22;
 
-    m_gp1e5_val = val & ((1 << 21) - 1);
+    m_gp1e5_val = val & ((1 << 22) - 1);
 
 }
 void GPU::gp0_e6(u32 val){
@@ -475,20 +474,18 @@ void GPU::gp1_08(u32 val){
 }
 
 void GPU::gp1_10(u32 val){
-    u32 regnum = val & ((1 << 24) - 1);
-
-    switch (regnum % 8){
+    switch (val & 0xF){
         case 2:
-            m_gpuread_res = m_gp1e2_val;
+            m_gpuread_res = m_gpuread_res & 0xFFF00000 | m_gp1e2_val;
             break;
         case 3:
-            m_gpuread_res = m_gp1e3_val;
+            m_gpuread_res = m_gpuread_res & 0xFFF00000 | m_gp1e3_val;
             break;
         case 4:
-            m_gpuread_res = m_gp1e4_val;
+            m_gpuread_res = m_gpuread_res & 0xFFF00000 | m_gp1e4_val;
             break;
         case 5:
-            m_gpuread_res = m_gp1e5_val;
+            m_gpuread_res = m_gpuread_res & 0xFFC00000 | m_gp1e5_val;
             break;
         case 7:
             m_gpuread_res = 2; //v2 gpu
