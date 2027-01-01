@@ -363,13 +363,14 @@ void GPU::gp0_e1(u32 val){
 
 }
 void GPU::gp0_e2(u32 val){
-    m_texwin_xm = get_bf32<0, 4>(val);
-    m_texwin_ym = get_bf32<5, 9>(val);
-    m_texwin_xo = get_bf32<10, 14>(val);
-    m_texwin_yo = get_bf32<15, 19>(val);
-    m_gp1e2_val = val & ((1 << 20) - 1);
+    m_draw_state.tmx = get_bf32<0, 4>(val);
+    m_draw_state.tmy = get_bf32<5, 9>(val);
+    m_draw_state.tox = get_bf32<10, 14>(val);
+    m_draw_state.toy = get_bf32<15, 19>(val);
 
+    m_gp1e2_val = val & ((1 << 20) - 1);
 }
+
 void GPU::gp0_e3(u32 val){
     m_draw_state.x1 = get_bf32<0, 9>(val);
     m_draw_state.y1 = get_bf32<10, 18>(val);

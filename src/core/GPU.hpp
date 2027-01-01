@@ -88,10 +88,11 @@ class GPU : public MMIODevice, public DMADevice {
     // u32 m_draw_yo;
     u32 m_gp1e5_val;
 
-    u32 m_texwin_xm;
-    u32 m_texwin_ym;
-    u32 m_texwin_xo;
-    u32 m_texwin_yo;
+    // u32 m_texwin_xm;
+    // u32 m_texwin_ym;
+    // u32 m_texwin_xo;
+    // u32 m_texwin_yo;
+
     u32 m_gp1e2_val;
 
     bool m_texrect_xflip, m_texrect_yflip;

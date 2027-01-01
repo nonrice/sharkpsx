@@ -137,9 +137,12 @@ u32 SWRenderer::apply_blend(const DrawState &s, bool en, bool tex, u16 c, s32 x,
 }
 
 u16 SWRenderer::sample_tex(const DrawState& s, s32 u, s32 v, s32 xpg, s32 ypg, s32 xcl, s32 ycl) {
-    s32 yv = 256 * ypg + v;
+    u = u & (~(8 * s.tmx)) | ((s.tox & s.tmx) * 8);
+    v = v & (~(8 * s.tmy)) | ((s.toy & s.tmy) * 8);
 
-    s32 xv;
+    u32 yv = 256 * ypg + v;
+
+    u32 xv;
     if (s.tex_depth == 2) { // 16
         xv = 64*xpg + u;
     } else if (s.tex_depth == 1) { // 8
@@ -147,8 +150,8 @@ u16 SWRenderer::sample_tex(const DrawState& s, s32 u, s32 v, s32 xpg, s32 ypg, s
     } else {
         xv = 64*xpg + u/4;
     }
-
-    u16* tab = &m_vram[to_flat(xcl*16, ycl)];
+    
+        u16* tab = &m_vram[to_flat(xcl*16, ycl)];
     u16 col = m_vram[to_flat(xv, yv)];
 
     if (s.tex_depth == 2) {

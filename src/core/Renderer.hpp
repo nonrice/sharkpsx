@@ -26,6 +26,11 @@ public:
         u32 xpg;
         u32 ypg;
 
+        u32 tmx;
+        u32 tmy;
+        u32 tox;
+        u32 toy;
+
         u8 tex_depth; // w4=0, w8=1, w16=2
         u8 semitrans;
 

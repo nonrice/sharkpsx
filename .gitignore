@@ -19,3 +19,4 @@ gteout*
 cmake-*
 out
 .ignore
+/nugget
