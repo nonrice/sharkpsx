@@ -132,6 +132,7 @@ u32 SWRenderer::apply_blend(const DrawState &s, bool en, bool tex, u16 c, s32 x,
     res.r = sr;
     res.g = sg;
     res.b = sb;
+    res.m = c0.m | c1.m;
 
     return res.val;
 }
