@@ -57,7 +57,8 @@ u32 GPU::rd_gpuread(){
         if (!m_renderer.blit_vc(&m_cmd.vcblit, 1, &m_gpuread_res)){
             m_cmd.state = CmdParse::START;
             m_stat.rdy_vram = false;
-            m_stat.dreq = 0;
+            // Try pass nugget
+            // m_stat.dreq = 0;
             m_stat.rdy_cmd = 1; // need to have a better way to couple with CmdParse::start
         }
     }

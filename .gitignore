@@ -18,5 +18,5 @@ gteout*
 .idea
 cmake-*
 out
-.ignore
+# .ignore
 /nugget
