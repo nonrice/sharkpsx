@@ -64,10 +64,30 @@ class GPU : public MMIODevice, public DMADevice {
         bf32<29, 30> dma_dir;
         b32<31> interlace_odd;
     };
+    // unhandled bits, not derived either
+    u32 m_stat_dither{};
+    u32 m_stat_draw_disp{};
+    u32 m_stat_interlace_field{};
+    u32 m_stat_flip{};
+    u32 m_stat_texpg_y2{};
+    u32 m_stat_hres2{};
+    u32 m_stat_hres1{};
+    u32 m_stat_vres{};
+    u32 m_stat_vidmode{};
+    u32 m_stat_co_depth{};
+    u32 m_stat_vinterlace{};
+    u32 m_stat_disp{};
+    u32 m_stat_irq1{};
+    u32 m_stat_rdy_vram{};
+    u32 m_stat_rdy_dma{1};
+    u32 m_stat_dma_dir{};
+    u32 m_stat_interlace_odd{};
+    
+    u32 calc_stat_dreq() const;
+    Stat get_stat() const;
 
-    Renderer::DrawState m_draw_state;
+    Renderer::DrawState m_draw_state{};
 
-    Stat m_stat;
     u32 m_disp_startx;
     u32 m_disp_starty;
     // these r not pixel coords btw

@@ -48,18 +48,52 @@ void GPU::write(u32 offset, u32 val){
     }
 }
 
+GPU::Stat GPU::get_stat() const {
+    Stat s{};
+    s.texpg_x = m_draw_state.xpg;
+    s.texpg_y = m_draw_state.ypg;
+    s.sem_trans = m_draw_state.semitrans;
+    s.texpg_co = m_draw_state.tex_depth;
+
+    s.dither = m_stat_dither;
+    s.draw_disp = m_stat_draw_disp;
+
+    s.set_mask = m_draw_state.mask_set;
+    s.draw_mask = m_draw_state.mask_prot;
+
+    s.interlace_field = m_stat_interlace_field;
+    s.flip = m_stat_flip;
+    s.texpg_y2 = m_stat_texpg_y2;
+    s.hres1 = m_stat_hres1;
+    s.hres2 = m_stat_hres2;
+    s.vres = m_stat_vres;
+    s.vidmode = m_stat_vidmode;
+    s.vinterlace = m_stat_vinterlace;
+    s.disp = m_stat_disp;
+    s.irq1 = m_stat_irq1;
+    
+    s.dreq = calc_stat_dreq();
+
+    s.rdy_cmd = m_cmd.state == CmdParse::START ? 1 : 0;
+    s.rdy_vram = m_stat_rdy_vram;
+    s.rdy_dma = m_stat_rdy_dma;
+
+    s.dma_dir = m_stat_dma_dir;
+    s.interlace_odd = m_stat_interlace_odd;
+
+
+    return s;
+}
+
 u32 GPU::rd_gpustat(){
-    return m_stat.val;
+    return get_stat().val;
 }
 
 u32 GPU::rd_gpuread(){
     if (m_cmd.state == CmdParse::VCBLIT_INPROGRESS){
         if (!m_renderer.blit_vc(&m_cmd.vcblit, 1, &m_gpuread_res)){
             m_cmd.state = CmdParse::START;
-            m_stat.rdy_vram = false;
-            // Try pass nugget
-            // m_stat.dreq = 0;
-            m_stat.rdy_cmd = 1; // need to have a better way to couple with CmdParse::start
+            m_stat_rdy_vram = false;
         }
     }
     return m_gpuread_res;
@@ -240,7 +274,7 @@ void GPU::process_cmd(u32 val){
             case CmdParse::VCBLIT_DIMS:
                 m_cmd.vcblit.dims.val = val;
                 m_cmd.state = CmdParse::VCBLIT_INPROGRESS;
-                m_stat.rdy_vram = true;
+                m_stat_rdy_vram = true;
                 break;
             case CmdParse::VCBLIT_INPROGRESS:
                 //stenzek says: nothing happens
@@ -295,9 +329,6 @@ void GPU::process_cmd(u32 val){
         default:
             break;
     }
-
-    m_stat.rdy_cmd = m_cmd.state == CmdParse::START ? 1 : 0;
-    // m_stat.rdy_cmd = 1;
 }
 
 void GPU::wr_gp1(u32 val){
@@ -344,19 +375,16 @@ void GPU::wr_gp1(u32 val){
 
 void GPU::gp0_e1(u32 val){
     // break into own method once getting polygon page switch
-    m_stat.texpg_x = get_bf32<0, 3>(val);
-    m_stat.texpg_y = get_b32<4>(val);
-    m_draw_state.xpg = m_stat.texpg_x;
-    m_draw_state.ypg = m_stat.texpg_y;
+    m_draw_state.xpg = get_bf32<0, 3>(val);
+    m_draw_state.ypg = get_b32<4>(val);
 
-    m_stat.sem_trans = get_bf32<5, 6>(val);
-    m_draw_state.semitrans = m_stat.sem_trans;
+    m_draw_state.semitrans = get_bf32<5, 6>(val);
 
-    m_stat.texpg_co = get_bf32<7, 8>(val);
-    m_draw_state.tex_depth = m_stat.texpg_co;
+    m_draw_state.tex_depth = get_bf32<7, 8>(val);
 
-    m_stat.dither = get_b32<9>(val);
-    m_stat.draw_disp = get_b32<10>(val);
+    m_stat_dither = get_b32<9>(val);
+    m_stat_draw_disp = get_b32<10>(val);
+
     // 0 since only normal amount of vram
     //m_stat.texpg_y2 = get_b32<11>(val);
     m_texrect_xflip = get_b32<12>(val);
@@ -397,8 +425,6 @@ void GPU::gp0_e5(u32 val){
 void GPU::gp0_e6(u32 val){
     m_draw_state.mask_set = get_b32<0>(val);
     m_draw_state.mask_prot = get_b32<1>(val);
-    m_stat.set_mask = get_b32<0>(val);
-    m_stat.draw_mask = get_b32<1>(val);
 }
 
 void GPU::gp1_00(u32 val){
@@ -416,34 +442,27 @@ void GPU::gp1_00(u32 val){
     gp0_e4(0);
     gp0_e5(0);
     gp0_e6(0);
+
+    m_cmd.state = CmdParse::START;
     
-    m_stat.rdy_cmd = true;
-    m_stat.rdy_vram = false;
-    m_stat.rdy_dma = true;
+    LOG_DBG("gpustat is " HEX32, get_stat().val);
 
-    LOG_DBG("gpustat is " HEX32, m_stat.val);
-
-    assert(m_stat.val == 0x14802000);
+    assert(get_stat().val == 0x14802000);
 }
 
 void GPU::gp1_01(u32 val){
 }
 
 void GPU::gp1_02(u32 val){
-    m_stat.irq1 = 0;
+    m_stat_irq1 = 0;
 }
 
 void GPU::gp1_03(u32 val){
-    m_stat.disp = val & 1;
+    m_stat_disp = val & 1;
 
 }
 void GPU::gp1_04(u32 val){
-    m_stat.dma_dir = val & 0x3;
-    if (m_stat.dma_dir != 0) {
-        m_stat.dreq = 1;
-    } else {
-        m_stat.dreq = 0;
-    }
+    m_stat_dma_dir = val & 0x3;
 }
 void GPU::gp1_05(u32 val){
     m_disp_startx = get_bf32<0, 9>(val);
@@ -461,17 +480,17 @@ void GPU::gp1_07(u32 val){
 
 }
 void GPU::gp1_08(u32 val){
-    m_stat.hres1 = get_bf32<0, 1>(val);
-    m_stat.vres = get_b32<2>(val);
-    m_stat.vidmode = get_b32<3>(val);
-    m_stat.co_depth = get_b32<4>(val);
-    m_stat.vinterlace = get_b32<5>(val);
+    m_stat_hres1 = get_bf32<0, 1>(val);
+    m_stat_vres = get_b32<2>(val);
+    m_stat_vidmode = get_b32<3>(val);
+    m_stat_co_depth = get_b32<4>(val);
+    m_stat_vinterlace = get_b32<5>(val);
     // must always update this if interlace is 0
-    if (m_stat.vinterlace == 0){
-        m_stat.interlace_field = 1;
+    if (m_stat_vinterlace == 0){
+        m_stat_interlace_field = 1;
     }
-    m_stat.hres2 = get_b32<6>(val);
-    m_stat.flip = get_b32<7>(val);
+    m_stat_hres2 = get_b32<6>(val);
+    m_stat_flip = get_b32<7>(val);
 
 }
 
@@ -498,12 +517,30 @@ void GPU::gp1_10(u32 val){
     }
 }
 
+u32 GPU::calc_stat_dreq() const {
+    switch (m_stat_dma_dir){
+        case 0:
+            return 0;
+            break;
+        case 1:
+            return 1;
+            break;
+        case 2:
+            return m_stat_rdy_dma;
+            break;
+        case 3:
+            return m_stat_rdy_vram;
+            break;
+    }
+    return 0;
+}
+
 bool GPU::dma_read_rdy() const {
-    return m_stat.dreq;
+    return calc_stat_dreq();
 }
 
 bool GPU::dma_write_rdy() const {
-    return m_stat.dreq;
+    return calc_stat_dreq();
 }
 
 void GPU::dma_write(u32 val) {
